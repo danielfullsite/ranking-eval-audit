@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 queries, responses, output = map(Path, sys.argv[1:])
-with queries.open(encoding="utf-8", newline="") as source:
+with queries.open(encoding="utf-8-sig", newline="") as source:
     query_ids = [row["query_id"] for row in csv.DictReader(source)]
 
 rows = []

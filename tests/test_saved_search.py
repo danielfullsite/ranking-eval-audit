@@ -12,6 +12,28 @@ EXPORT = ROOT / "examples" / "opensearch-export" / "export.py"
 
 
 class SavedSearchTest(unittest.TestCase):
+    def test_query_csv_with_utf8_bom(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            queries = work / "queries.csv"
+            queries.write_text(
+                "query_id,decision_at\nq1,2026-12-01T00:00:00Z\n", encoding="utf-8-sig"
+            )
+            response = {
+                "timed_out": False, "_shards": {"failed": 0},
+                "hits": {"hits": [{"_id": "Z", "_score": 1}]},
+            }
+            (work / "q1.json").write_text(json.dumps(response), encoding="utf-8")
+            output = work / "candidates.csv"
+            subprocess.run(
+                [sys.executable, "-I", "-B", "-S", EXPORT, queries, work, output], check=True
+            )
+            with output.open(encoding="utf-8", newline="") as source:
+                self.assertEqual(list(csv.reader(source)), [
+                    ["query_id", "item_id", "score", "serving_rank"],
+                    ["q1", "Z", "1", "1"],
+                ])
+
     def test_reversed_tie_and_empty_result(self):
         with tempfile.TemporaryDirectory() as folder:
             work = Path(folder)
